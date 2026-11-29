@@ -8,7 +8,7 @@
     "name": "qrcode"
   },
   "toolchain": {
-    "commit": "0affd948205733bc370b6802f9730d8edf5e1e35",
+    "commit": "5462fe2ebf2c3c42663249e47ef99d61f45ff39f",
     "ref": "5462fe2ebf2c3c42663249e47ef99d61f45ff39f",
     "url": "https://git.waozi.xyz/ziranlang/ziran.git"
   }

@@ -22,14 +22,14 @@ jobs:
           path: build/zx-library/default.zx
           if-no-files-found: error
       - name: Publish the verified library to Gitea Packages
-        if: github.server_url == 'https://git.waozi.xyz' && github.ref == 'refs/heads/master'
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         env:
           PACKAGE_USER: ${{ secrets.ZIRAN_TOOLCHAIN_PACKAGE_USER }}
           PACKAGE_TOKEN: ${{ secrets.ZIRAN_TOOLCHAIN_PACKAGE_TOKEN }}
         run: |
           if [ -z "$PACKAGE_USER" ] || [ -z "$PACKAGE_TOKEN" ]; then
-            echo "Gitea package writer is unavailable. The library is in this run's artifacts."
-            exit 0
+            echo "Gitea package writer is unavailable; configure ZIRAN_TOOLCHAIN_PACKAGE_USER and ZIRAN_TOOLCHAIN_PACKAGE_TOKEN." >&2
+            exit 1
           fi
           umask 077
           ZIRAN_PACKAGE_NETRC=$(mktemp "$RUNNER_TEMP/ziran-netrc.XXXXXX")
