@@ -129,10 +129,12 @@ static int read_codes(struct quirc *reader, const unsigned char *gray, unsigned 
       quirc_flip(code);
       error = quirc_decode(code, data);
     }
+    if (error != QUIRC_SUCCESS) {
+      continue;
+    }
     size_t bytes = (size_t)data->payload_len;
     size_t separator = *length > 0;
-    if (error == QUIRC_SUCCESS && bytes > 0 && readable(data) &&
-        *length + separator + bytes <= capacity) {
+    if (bytes > 0 && readable(data) && *length + separator + bytes <= capacity) {
       if (separator) {
         text[(*length)++] = '\n';
       }
