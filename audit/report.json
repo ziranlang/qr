@@ -16,7 +16,7 @@
     "vendor/qrcodegen.c": "300eff07ee25baaa7578f20284411638154716379437391e7e689c0e6ce81403",
     "vendor/qrcodegen.h": "e82df4bff37d18b5863b9e7486fe6bda1b6cda8c3b9ecebfec473907265cb589",
     "web.ts": "d2a0c4ef21b4225e39926b22ffa28bd7924eef81b5ead3714531fa6c7686f4b0",
-    "zx-package.json": "34d34c7b5b38530c5d8e91652a74e0787e3500c87f6b9f7aef463be272cd1a28"
+    "zx-package.json": "1d15dedcbb9dc058c63c02f49cd8b6508bd7eb1b6ded204ff1a69c0b9b5d018c"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -57,6 +57,15 @@
         "zx-package.json"
       ],
       "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "134dabadcd2536fe63191301331ea716931d5058",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared dependency changes with the prior review and checked each new exact commit against its canonical module checkout. All other manifest fields and reviewed source fingerprints matched."
     }
   ]
 }
