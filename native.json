@@ -1,0 +1,4 @@
+{
+  "register": "zx_qr_register",
+  "sources": ["encode.c", "vendor/qrcodegen.c"]
+}

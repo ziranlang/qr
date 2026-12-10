@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "name": "ziran/qr",
+  "description": "Read QR codes and text from a chosen file, and make QR codes.",
+  "dependencies": {
+    "ziran/host": "e42f843f2dba0ab895946c0819555add809bcbb3"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "linux.c",
+      "unavailable.c",
+      "web.ts",
+      "vendor/qrcodegen.h"
+    ],
+    "native": "native.json"
+  },
+  "entries": {
+    "qr": {
+      "source": "qr.ts",
+      "kind": "library"
+    },
+    "encode": {
+      "source": "encode.ts",
+      "kind": "library"
+    }
+  }
+}

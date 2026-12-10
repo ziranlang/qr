@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "module": "ziran/qr",
+  "audit_kind": "source-review",
+  "reviewer": "Codex-assisted internal review",
+  "reviewed_at": "2026-12-10",
+  "source_commit": "24cf487a480034c031da44e2a3d5c9a0474b34f5",
+  "source_files": {
+    "encode.c": "0325fbaf06ff1ad47389e5b617f5e4fc414d83531398e67e37e34e024670d21d",
+    "encode.ts": "4c917c2328571a88cb1c2448e5e9c3ac728db940e2053328d4d612c764a6a805",
+    "linux.c": "64fef495eaa8a1cd2166e2281124afc0dd00c91c7c1b911fb1c3093f327b71ea",
+    "native.json": "08e78720ac1378c18d655f672ab1a2c875c3487bcd61eb692de075fcfe342831",
+    "qr.ts": "55dd6be8b8654cc5b693b991134b2a01b4a9a3fb82bc0ee5362375bc8a310a17",
+    "service.json": "2d0765ea8695c7c12ace865d447efcd9ccde8124beda394d24df486889cf0409",
+    "unavailable.c": "1ac9395f2d2924c0dcb20e4fbeba2096e0c952597d2e807aa598b76483ed1779",
+    "vendor/qrcodegen.c": "300eff07ee25baaa7578f20284411638154716379437391e7e689c0e6ce81403",
+    "vendor/qrcodegen.h": "e82df4bff37d18b5863b9e7486fe6bda1b6cda8c3b9ecebfec473907265cb589",
+    "web.ts": "d2a0c4ef21b4225e39926b22ffa28bd7924eef81b5ead3714531fa6c7686f4b0",
+    "zx-package.json": "f033cadb2540c9bd648f458b884ac90a8d232de94de99a83cdf1c9aeefab944a"
+  },
+  "status": "reviewed-with-findings",
+  "findings": [
+    {
+      "id": "QR-1",
+      "severity": "low",
+      "status": "accepted",
+      "title": "QR output exposes the encoded payload",
+      "files": [
+        "encode.c",
+        "encode.ts"
+      ],
+      "evidence": "The return value contains a QR symbol from which the input bytes can be recovered. The implementation keeps transient input and codeword copies in ordinary C memory.",
+      "recommendation": "Limit the display and retention of symbols with pairing credentials and enforce their expiration in the pairing protocol."
+    },
+    {
+      "id": "QR-2",
+      "severity": "low",
+      "status": "open",
+      "title": "decode reads any path the caller names",
+      "files": [
+        "linux.c",
+        "qr.ts"
+      ],
+      "evidence": "Unlike the picker, the decode request opens a path supplied by the calling program, including symbolic links to any regular file the process can read.",
+      "recommendation": "Hosts pass only paths the user named, such as a command-line argument, never paths from a guest or a document."
+    }
+  ],
+  "limitations": [
+    "Coverage includes the typed encoder, manifest, reachable Nayuki buffer contracts, and the existing picker boundary. GdkPixbuf and ZBar internals are outside the source review.",
+    "The Android fixture was built for both ARM ABIs. Device execution and interactive GTK selection were outside this check."
+  ],
+  "quantum": {
+    "classification": "No cryptographic operations",
+    "algorithms": []
+  },
+  "references": [
+    {
+      "title": "Project Nayuki QR Code generator v1.8.0 C source",
+      "url": "https://github.com/nayuki/QR-Code-generator/tree/720f62bddb7226106071d4728c292cb1df519ceb/c",
+      "accessed_at": "2026-12-10"
+    }
+  ],
+  "follow_up_reviews": [
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "f8beae7294e8e23434c3faca635fd82a7fb8aea9",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "134dabadcd2536fe63191301331ea716931d5058",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared dependency changes with the prior review and checked each new exact commit against its canonical module checkout. All other manifest fields and reviewed source fingerprints matched."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Claude-assisted internal review",
+      "source_commit": "24cf487a480034c031da44e2a3d5c9a0474b34f5",
+      "files": [
+        "linux.c",
+        "qr.ts",
+        "README.md"
+      ],
+      "scope": "Added the decode request and decodeFile. They read a caller-named path through the picker's existing reader: O_NONBLOCK open, regular non-empty files only, a caller limit from 1 byte to just under 10 MiB checked before allocation and again when the file grows, GdkPixbuf with the 4096-pixel side bound, ZBar QR symbols only, and 65,535 UTF-8 output bytes, with the buffers cleared. Local checks under AddressSanitizer and UndefinedBehaviorSanitizer on a private display decoded the exact otpauth link from PNG and JPEG fixtures made with this module's encoder, accepted a limit equal to the file size and refused one byte less, returned text files as text, and returned qr for an image without a code, format for random bytes, read for an empty file, a directory, a FIFO and a missing path, and request for limits of 0 and 10 MiB."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "421001200b2389bd62ff3dcc5fe3b6336f2beaea",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared dependency changes with the prior review and checked each new exact commit against its canonical module checkout. All other manifest fields and reviewed source fingerprints matched."
+    }
+  ]
+}
