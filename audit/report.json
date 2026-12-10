@@ -27,7 +27,7 @@
     "vendor/quirc/quirc_internal.h": "75bfd30b544fc94f63fbc36ac968db528b861586dac9dc6d0250886935082272",
     "vendor/quirc/version_db.c": "ee2655eb87c698b61c70111a7d69150abb4c607907d5cbc9602ca918ead03df8",
     "web.ts": "d2a0c4ef21b4225e39926b22ffa28bd7924eef81b5ead3714531fa6c7686f4b0",
-    "zx-package.json": "e27c1b27b5d91e10c511cf36f122536ea180d5efd2c557ccc623af0956dbec48"
+    "zx-package.json": "96ff13cdfcc1ff600a64306602ff63e16951a48a8e11f389d20074aaa6865982"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -175,6 +175,15 @@
         "zx-package.json"
       ],
       "scope": "Reviewed the live frame and decoder boundaries, compared vendored source and license to the pinned upstream archive, inspected all three local identify.c changes, and fixed the result access order. Verified standard and mirrored images, UTF-8, padded stride, output capacity, blank frames and invalid stride under ASan and UBSan. Linked the scanner with the ARMv7 and ARM64 NDK compilers."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "389d6dd2df2a1846a857f049963d58cadfb08e6b",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the exact dependency pins with their reviewed manifest and verified each new pin descends from the old pin in its canonical repository. The changed declarations are ziran/host. Other manifest fields and reviewed file fingerprints matched. This follow-up reviewed the manifest changes."
     }
   ]
 }
