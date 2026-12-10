@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/qr",
-  "description": "Portable QR encoding and a bounded desktop QR and text picker.",
+  "description": "Read QR codes and text from a chosen file, and make QR codes.",
   "dependencies": {
     "ziran/host": "3e9b517b8be891b3f826fff16d326dacadeadf27"
   },
