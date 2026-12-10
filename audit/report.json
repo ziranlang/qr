@@ -16,7 +16,7 @@
     "vendor/qrcodegen.c": "300eff07ee25baaa7578f20284411638154716379437391e7e689c0e6ce81403",
     "vendor/qrcodegen.h": "e82df4bff37d18b5863b9e7486fe6bda1b6cda8c3b9ecebfec473907265cb589",
     "web.ts": "d2a0c4ef21b4225e39926b22ffa28bd7924eef81b5ead3714531fa6c7686f4b0",
-    "zx-package.json": "1d15dedcbb9dc058c63c02f49cd8b6508bd7eb1b6ded204ff1a69c0b9b5d018c"
+    "zx-package.json": "f033cadb2540c9bd648f458b884ac90a8d232de94de99a83cdf1c9aeefab944a"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -89,6 +89,15 @@
         "README.md"
       ],
       "scope": "Added the decode request and decodeFile. They read a caller-named path through the picker's existing reader: O_NONBLOCK open, regular non-empty files only, a caller limit from 1 byte to just under 10 MiB checked before allocation and again when the file grows, GdkPixbuf with the 4096-pixel side bound, ZBar QR symbols only, and 65,535 UTF-8 output bytes, with the buffers cleared. Local checks under AddressSanitizer and UndefinedBehaviorSanitizer on a private display decoded the exact otpauth link from PNG and JPEG fixtures made with this module's encoder, accepted a limit equal to the file size and refused one byte less, returned text files as text, and returned qr for an image without a code, format for random bytes, read for an empty file, a directory, a FIFO and a missing path, and request for limits of 0 and 10 MiB."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "421001200b2389bd62ff3dcc5fe3b6336f2beaea",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared dependency changes with the prior review and checked each new exact commit against its canonical module checkout. All other manifest fields and reviewed source fingerprints matched."
     }
   ]
 }
