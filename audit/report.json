@@ -4,19 +4,30 @@
   "audit_kind": "source-review",
   "reviewer": "Codex-assisted internal review",
   "reviewed_at": "2026-12-10",
-  "source_commit": "24cf487a480034c031da44e2a3d5c9a0474b34f5",
+  "source_commit": "a19d1ad087d7042a2f20e307f9ef1dd94323d5f6",
   "source_files": {
-    "encode.c": "0325fbaf06ff1ad47389e5b617f5e4fc414d83531398e67e37e34e024670d21d",
+    "decoder.c": "14cea85f7197548730f05cf6241e0b44a034fd17c33690367f010f276f908d98",
+    "encode.c": "092d239047cbf875a57042da46aa10b50b2a5173d2bbdc1795523cdb6a90e5b3",
     "encode.ts": "4c917c2328571a88cb1c2448e5e9c3ac728db940e2053328d4d612c764a6a805",
+    "frame.c": "cd4144ba0f1a8ce97830770a0cd6fda59932ef3d1332dfc3b93b88861c7ca77a",
+    "frame.ts": "ae31d487967c4f1042e0b56ae1a412ec84c7af98713d3637319cdbfceb37d05f",
     "linux.c": "64fef495eaa8a1cd2166e2281124afc0dd00c91c7c1b911fb1c3093f327b71ea",
-    "native.json": "08e78720ac1378c18d655f672ab1a2c875c3487bcd61eb692de075fcfe342831",
+    "native.json": "cc010e3ac93492de10d1c1a77f08925e3ceea3d830cbdb5214966e1b812d6fcd",
     "qr.ts": "55dd6be8b8654cc5b693b991134b2a01b4a9a3fb82bc0ee5362375bc8a310a17",
+    "scan.c": "fa2fd954aff7e53479b6eceb68e4407b6eea188b6bad2f05ba0eaec5f23fbe00",
+    "scan.h": "50418e2a0a3204eca135fbc6da68801dc491e9969f2dee86972ea4bd0ff6875a",
     "service.json": "2d0765ea8695c7c12ace865d447efcd9ccde8124beda394d24df486889cf0409",
     "unavailable.c": "1ac9395f2d2924c0dcb20e4fbeba2096e0c952597d2e807aa598b76483ed1779",
     "vendor/qrcodegen.c": "300eff07ee25baaa7578f20284411638154716379437391e7e689c0e6ce81403",
     "vendor/qrcodegen.h": "e82df4bff37d18b5863b9e7486fe6bda1b6cda8c3b9ecebfec473907265cb589",
+    "vendor/quirc/decode.c": "d4468c55ecd0d2f905a6813513708005e6d609ef0a3d32a17673313c7552a7c1",
+    "vendor/quirc/identify.c": "1aaf9a6f732eb111933b18c31f7d2c27645f808b20b62a95bd2f322255b06f3e",
+    "vendor/quirc/quirc.c": "08bc9d3ff87c1a031b85b2f52f0847e54e92df3dd53f7bc19a2c515116a8ce7b",
+    "vendor/quirc/quirc.h": "49660ea710add2d6f304a1323f53190f5a2bf34db4dd160d633db0c3f22bfba5",
+    "vendor/quirc/quirc_internal.h": "75bfd30b544fc94f63fbc36ac968db528b861586dac9dc6d0250886935082272",
+    "vendor/quirc/version_db.c": "ee2655eb87c698b61c70111a7d69150abb4c607907d5cbc9602ca918ead03df8",
     "web.ts": "d2a0c4ef21b4225e39926b22ffa28bd7924eef81b5ead3714531fa6c7686f4b0",
-    "zx-package.json": "f033cadb2540c9bd648f458b884ac90a8d232de94de99a83cdf1c9aeefab944a"
+    "zx-package.json": "e27c1b27b5d91e10c511cf36f122536ea180d5efd2c557ccc623af0956dbec48"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -43,11 +54,50 @@
       ],
       "evidence": "Unlike the picker, the decode request opens a path supplied by the calling program, including symbolic links to any regular file the process can read.",
       "recommendation": "Hosts pass only paths the user named, such as a command-line argument, never paths from a guest or a document."
+    },
+    {
+      "id": "QR-3",
+      "severity": "low",
+      "status": "open",
+      "title": "Live frame work can delay the UI",
+      "files": [
+        "frame.c",
+        "scan.c"
+      ],
+      "evidence": "Live decoding is synchronous and can make three bounded passes for difficult images.",
+      "recommendation": "Keep camera input small, limit the scan cadence and decode one frame at a time."
+    },
+    {
+      "id": "QR-4",
+      "severity": "low",
+      "status": "accepted",
+      "title": "Host owns untrusted decoded content",
+      "files": [
+        "frame.c",
+        "frame.ts",
+        "scan.c"
+      ],
+      "evidence": "The result carries the embedded text and concatenates multiple readable symbols with line feeds.",
+      "recommendation": "Validate a complete pairing message against the expected protocol and reject ambiguous payloads."
+    },
+    {
+      "id": "QR-5",
+      "severity": "low",
+      "status": "fixed",
+      "title": "Decoder failures could leave the length field uninitialized",
+      "files": [
+        "scan.c",
+        "vendor/quirc/decode.c"
+      ],
+      "evidence": "quirc may reject a grid before initializing its result. scan.c now reads the result only after successful decode.",
+      "recommendation": "Preserve the status check before accessing decoded result fields."
     }
   ],
   "limitations": [
     "Coverage includes the typed encoder, manifest, reachable Nayuki buffer contracts, and the existing picker boundary. GdkPixbuf and ZBar internals are outside the source review.",
-    "The Android fixture was built for both ARM ABIs. Device execution and interactive GTK selection were outside this check."
+    "The Android fixture was built for both ARM ABIs. Device execution and interactive GTK selection were outside this check.",
+    "Live image coverage includes frame validation, the scanner adapter and the local changes to the pinned quirc implementation. The Camera2 provider is outside this module.",
+    "The current scanner passed the local ASan and UBSan checks and both Android ARM linkers. Device-level execution of this revision was not part of this review."
   ],
   "quantum": {
     "classification": "No cryptographic operations",
@@ -57,6 +107,11 @@
     {
       "title": "Project Nayuki QR Code generator v1.8.0 C source",
       "url": "https://github.com/nayuki/QR-Code-generator/tree/720f62bddb7226106071d4728c292cb1df519ceb/c",
+      "accessed_at": "2026-12-10"
+    },
+    {
+      "title": "quirc pinned C source",
+      "url": "https://github.com/dlbeer/quirc/tree/92ebeb5430247769c13c7836e6855fd75b75c850",
       "accessed_at": "2026-12-10"
     }
   ],
@@ -98,6 +153,28 @@
         "zx-package.json"
       ],
       "scope": "Compared dependency changes with the prior review and checked each new exact commit against its canonical module checkout. All other manifest fields and reviewed source fingerprints matched."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "a19d1ad087d7042a2f20e307f9ef1dd94323d5f6",
+      "files": [
+        "decoder.c",
+        "encode.c",
+        "frame.c",
+        "frame.ts",
+        "native.json",
+        "scan.c",
+        "scan.h",
+        "vendor/quirc/decode.c",
+        "vendor/quirc/identify.c",
+        "vendor/quirc/quirc.c",
+        "vendor/quirc/quirc.h",
+        "vendor/quirc/quirc_internal.h",
+        "vendor/quirc/version_db.c",
+        "zx-package.json"
+      ],
+      "scope": "Reviewed the live frame and decoder boundaries, compared vendored source and license to the pinned upstream archive, inspected all three local identify.c changes, and fixed the result access order. Verified standard and mirrored images, UTF-8, padded stride, output capacity, blank frames and invalid stride under ASan and UBSan. Linked the scanner with the ARMv7 and ARM64 NDK compilers."
     }
   ]
 }
