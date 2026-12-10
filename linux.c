@@ -119,7 +119,7 @@ static void destroy_output(void *opaque) {
   }
 }
 
-static Output *read_file(const char *path, GCancellable *cancel) {
+static Output *read_file(const char *path, GCancellable *cancel, uint64_t limit) {
   Output *result = g_new0(Output, 1);
   result->text = g_string_new(NULL);
   result->error = "read";
@@ -132,7 +132,7 @@ static Output *read_file(const char *path, GCancellable *cancel) {
     close(file);
     return result;
   }
-  if ((uint64_t)info.st_size >= FILE_LIMIT) {
+  if ((uint64_t)info.st_size > limit) {
     close(file);
     result->error = "size";
     return result;
@@ -178,7 +178,7 @@ static Output *read_file(const char *path, GCancellable *cancel) {
 
 static void worker(GTask *task, void *source, void *data, GCancellable *cancel) {
   (void)source;
-  g_task_return_pointer(task, read_file(data, cancel), destroy_output);
+  g_task_return_pointer(task, read_file(data, cancel, FILE_LIMIT - 1), destroy_output);
 }
 
 static void completed(GObject *source, GAsyncResult *result, void *data) {
@@ -272,6 +272,23 @@ static ZxValue picker_call(ZxRuntime *r, void *opaque, ZxValue input) {
   if (equals(op, "available")) {
     return zx_utf8(r, gtk_init_check(NULL, NULL) ? "{\"state\":\"done\"}"
                                                  : "{\"state\":\"unavailable\"}");
+  }
+  if (equals(op, "decode")) {
+    ZxValue path = field(r, query, "path"), max = field(r, query, "max");
+    if (path.type != ZX_STRING || path.heap->length == 0 || max.type != ZX_NUMBER ||
+        !(max.number >= 1 && max.number <= FILE_LIMIT - 1)) {
+      return zx_utf8(r, "{\"state\":\"error\",\"reason\":\"request\"}");
+    }
+    size_t length = 0;
+    char *name = zx_to_utf8_bytes(r, path, &length);
+    Output *output = NULL;
+    if (strlen(name) == length) {
+      output = read_file(name, NULL, (uint64_t)max.number);
+    }
+    free(name);
+    ZxValue result = reply(r, output);
+    destroy_output(output);
+    return result;
   }
   if (equals(op, "open")) {
     if (picker->working || picker->id || picker->next == 2147483647u ||

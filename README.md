@@ -12,6 +12,13 @@ image dimensions at 4096 pixels per side, and output at 65,535 UTF-8 bytes.
 The selection is local to the desktop capability. Android and web report
 `unavailable` for this desktop picker.
 
+`decode` reads a path the caller names, without a dialog, for command-line
+tools. Send `{"op":"decode","path":PATH,"max":BYTES}` with a limit from 1 byte
+to just under 10 MiB, or call `decodeFile(path, maxBytes)` from
+`ziran/qr/qr`. Only a non-empty regular file at most that size is read, and
+the reply is the same `done` with `value` or `error` with `reason` (`read`,
+`size`, `format`, `qr` or `request`) as the picker gives.
+
 ## Encoding
 
 `ziran/qr/encode` exposes `encode(text, ecc?)`. The requested error correction
