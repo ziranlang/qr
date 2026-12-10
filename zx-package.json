@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/qr",
-  "description": "Read QR codes and text from a chosen file, and make QR codes.",
+  "description": "Read QR codes from a chosen file or a live image such as a camera frame, and make QR codes.",
   "dependencies": {
     "ziran/host": "e42f843f2dba0ab895946c0819555add809bcbb3"
   },
@@ -11,7 +11,15 @@
       "linux.c",
       "unavailable.c",
       "web.ts",
-      "vendor/qrcodegen.h"
+      "vendor/qrcodegen.h",
+      "scan.h",
+      "vendor/quirc/LICENSE",
+      "vendor/quirc/decode.c",
+      "vendor/quirc/identify.c",
+      "vendor/quirc/quirc.c",
+      "vendor/quirc/quirc.h",
+      "vendor/quirc/quirc_internal.h",
+      "vendor/quirc/version_db.c"
     ],
     "native": "native.json"
   },
@@ -22,6 +30,10 @@
     },
     "encode": {
       "source": "encode.ts",
+      "kind": "library"
+    },
+    "frame": {
+      "source": "frame.ts",
       "kind": "library"
     }
   }

@@ -4,6 +4,8 @@
 
 enum { MAX_TEXT_BYTES = 2953 };
 
+void zx_qr_register_frames(ZxRuntime *);
+
 static ZxValue failure(ZxRuntime *r, const char *reason) {
   ZxValue names[] = {zx_utf8(r, "ok"), zx_utf8(r, "error")};
   ZxValue values[] = {zx_boolean(0), zx_utf8(r, reason)};
@@ -85,4 +87,5 @@ static ZxValue encode(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
 void zx_qr_register(ZxRuntime *r, void *platform) {
   (void)platform;
   zx_register_native(r, "qr.encode", encode);
+  zx_qr_register_frames(r);
 }
