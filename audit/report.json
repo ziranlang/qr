@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "module": "ziran/qr",
+  "audit_kind": "source-review",
+  "reviewer": "Codex-assisted internal review",
+  "reviewed_at": "2026-12-10",
+  "source_commit": "51e714aa7367a40204b0ed125fcbfba988e8a018",
+  "source_files": {
+    "encode.c": "0325fbaf06ff1ad47389e5b617f5e4fc414d83531398e67e37e34e024670d21d",
+    "encode.ts": "4c917c2328571a88cb1c2448e5e9c3ac728db940e2053328d4d612c764a6a805",
+    "linux.c": "c25df89f66a37d1a6a226de89a0dd8492ef23a345ab9942822113aeb256c9d11",
+    "native.json": "08e78720ac1378c18d655f672ab1a2c875c3487bcd61eb692de075fcfe342831",
+    "qr.ts": "cac4a94bcd9acfb167af9493ca5a7e8f36e88e2d9b08f231670d165817a9af0c",
+    "service.json": "2d0765ea8695c7c12ace865d447efcd9ccde8124beda394d24df486889cf0409",
+    "unavailable.c": "1ac9395f2d2924c0dcb20e4fbeba2096e0c952597d2e807aa598b76483ed1779",
+    "vendor/qrcodegen.c": "300eff07ee25baaa7578f20284411638154716379437391e7e689c0e6ce81403",
+    "vendor/qrcodegen.h": "e82df4bff37d18b5863b9e7486fe6bda1b6cda8c3b9ecebfec473907265cb589",
+    "web.ts": "d2a0c4ef21b4225e39926b22ffa28bd7924eef81b5ead3714531fa6c7686f4b0",
+    "zx-package.json": "116c3ec5dc6c37c3b746edc873db1aa5490bfe9149202227e5f894bc482b29ba"
+  },
+  "status": "reviewed-with-findings",
+  "findings": [
+    {
+      "id": "QR-1",
+      "severity": "low",
+      "status": "accepted",
+      "title": "QR output exposes the encoded payload",
+      "files": [
+        "encode.c",
+        "encode.ts"
+      ],
+      "evidence": "The return value contains a QR symbol from which the input bytes can be recovered. The implementation keeps transient input and codeword copies in ordinary C memory.",
+      "recommendation": "Limit the display and retention of symbols with pairing credentials and enforce their expiration in the pairing protocol."
+    }
+  ],
+  "limitations": [
+    "Coverage includes the typed encoder, manifest, reachable Nayuki buffer contracts, and the existing picker boundary. GdkPixbuf and ZBar internals are outside the source review.",
+    "The Android fixture was built for both ARM ABIs. Device execution and interactive GTK selection were outside this check."
+  ],
+  "quantum": {
+    "classification": "No cryptographic operations",
+    "algorithms": []
+  },
+  "references": [
+    {
+      "title": "Project Nayuki QR Code generator v1.8.0 C source",
+      "url": "https://github.com/nayuki/QR-Code-generator/tree/720f62bddb7226106071d4728c292cb1df519ceb/c",
+      "accessed_at": "2026-12-10"
+    }
+  ]
+}
