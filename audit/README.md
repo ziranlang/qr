@@ -12,3 +12,28 @@ Local Linux and private Chromium runs matched all 177 fixtures byte-for-byte. ZB
 
 The manifest follow-up at `f8beae7294e8` verified the description edit.
 All other manifest fields and reviewed source fingerprints matched.
+
+## Path decode follow-up
+
+Follow-up at `24cf487`. Added the decode request and decodeFile. They read a
+caller-named path through the picker's existing reader: O_NONBLOCK open, regular
+non-empty files only, a caller limit from 1 byte to just under 10 MiB checked
+before allocation and again when the file grows, GdkPixbuf with the 4096-pixel
+side bound, ZBar QR symbols only, and 65,535 UTF-8 output bytes, with the
+buffers cleared. Local checks under AddressSanitizer and
+UndefinedBehaviorSanitizer on a private display decoded the exact otpauth link
+from PNG and JPEG fixtures made with this module's encoder, accepted a limit
+equal to the file size and refused one byte less, returned text files as text,
+and returned qr for an image without a code, format for random bytes, read for
+an empty file, a directory, a FIFO and a missing path, and request for limits of
+0 and 10 MiB.
+
+### QR-2 decode reads any path the caller names
+
+Low severity. `linux.c`, `qr.ts`.
+
+Unlike the picker, the decode request opens a path supplied by the calling
+program, including symbolic links to any regular file the process can read.
+
+Hosts pass only paths the user named, such as a command-line argument, never
+paths from a guest or a document.
