@@ -26,7 +26,7 @@ is `L`, `M`, `Q` or `H` and defaults to `M`. A successful result contains the
 side length and a flat row-major array of zeros and ones. Add four white
 modules on each side when rendering the symbol.
 
-The portable C encoder uses QR byte mode and marks non-ASCII input as UTF-8
+The C encoder uses QR byte mode and marks non-ASCII input as UTF-8
 with ECI 26. The maximum input depends on the correction level. Values over
 capacity return `{ ok: false, error: "size" }`.
 
