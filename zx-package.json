@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/qr",
-  "description": "Bounded local QR reading and a native text or image picker.",
+  "description": "Portable QR encoding and a bounded desktop QR and text picker.",
   "dependencies": {
     "ziran/host": "3e9b517b8be891b3f826fff16d326dacadeadf27"
   },
@@ -10,12 +10,18 @@
     "include": [
       "linux.c",
       "unavailable.c",
-      "web.ts"
-    ]
+      "web.ts",
+      "vendor/qrcodegen.h"
+    ],
+    "native": "native.json"
   },
   "entries": {
     "qr": {
       "source": "qr.ts",
+      "kind": "library"
+    },
+    "encode": {
+      "source": "encode.ts",
       "kind": "library"
     }
   }
