@@ -16,7 +16,7 @@
     "vendor/qrcodegen.c": "300eff07ee25baaa7578f20284411638154716379437391e7e689c0e6ce81403",
     "vendor/qrcodegen.h": "e82df4bff37d18b5863b9e7486fe6bda1b6cda8c3b9ecebfec473907265cb589",
     "web.ts": "d2a0c4ef21b4225e39926b22ffa28bd7924eef81b5ead3714531fa6c7686f4b0",
-    "zx-package.json": "116c3ec5dc6c37c3b746edc873db1aa5490bfe9149202227e5f894bc482b29ba"
+    "zx-package.json": "34d34c7b5b38530c5d8e91652a74e0787e3500c87f6b9f7aef463be272cd1a28"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -46,6 +46,17 @@
       "title": "Project Nayuki QR Code generator v1.8.0 C source",
       "url": "https://github.com/nayuki/QR-Code-generator/tree/720f62bddb7226106071d4728c292cb1df519ceb/c",
       "accessed_at": "2026-12-10"
+    }
+  ],
+  "follow_up_reviews": [
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "f8beae7294e8e23434c3faca635fd82a7fb8aea9",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
     }
   ]
 }

@@ -9,3 +9,6 @@ The existing Linux picker takes local user-selected files and checks the file ty
 Local Linux and private Chromium runs matched all 177 fixtures byte-for-byte. ZBar decoded 170 matrices to the original bytes, including the legacy pairing payloads. Both Android ARM builds were packaged in an unsigned fixture. Strict C99 compilation, the existing picker entry check, `make check`, `npm run format:check`, and package staging succeeded.
 
 [Project Nayuki QR Code generator](https://www.nayuki.io/page/qr-code-generator-library)
+
+The manifest follow-up at `f8beae7294e8` verified the description edit.
+All other manifest fields and reviewed source fingerprints matched.
