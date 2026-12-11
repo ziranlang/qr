@@ -1,3 +1,5 @@
+#include "image-host.h"
+#include "scan.h"
 #include "services.h"
 #include "zx/heap.h"
 #include "zx/json.h"
@@ -8,16 +10,14 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <zbar.h>
 
 #define FILE_LIMIT (10u * 1024u * 1024u)
-#define TEXT_LIMIT 65535u
-#define SIDE_LIMIT 4096u
 
 /* The picker gives one local file to a worker. Its original path and bytes are
  * never returned to the guest. */
 typedef struct {
   GString *text;
+  GdkPixbuf *bitmap;
   const char *error;
 } Output;
 
@@ -35,79 +35,32 @@ typedef struct {
 
 static void bound_image(GdkPixbufLoader *loader, int width, int height, void *opaque) {
   Bounds *bounds = opaque;
-  bounds->valid = width > 0 && height > 0 && (unsigned)width <= SIDE_LIMIT &&
-                  (unsigned)height <= SIDE_LIMIT;
+  bounds->valid = width > 0 && height > 0 && (unsigned)width <= ZX_QR_SIDE_LIMIT &&
+                  (unsigned)height <= ZX_QR_SIDE_LIMIT;
   if (!bounds->valid) {
     gdk_pixbuf_loader_set_size(loader, 1, 1);
   }
 }
 
 static gboolean text_bytes(const char *text, size_t length) {
-  return length > 0 && length <= TEXT_LIMIT && !memchr(text, '\0', length) &&
+  return length > 0 && length <= ZX_QR_TEXT_LIMIT && !memchr(text, '\0', length) &&
          g_utf8_validate(text, (gssize)length, NULL);
 }
 
-static const char *decode_codes(const unsigned char *bytes, size_t size,
-                                const char *format, GString *text) {
+static GdkPixbuf *load_bitmap(const unsigned char *bytes, size_t size,
+                              const char *format) {
   GdkPixbufLoader *loader = gdk_pixbuf_loader_new_with_type(format, NULL);
   if (!loader) {
-    return "format";
+    return NULL;
   }
   Bounds bounds = {FALSE};
   g_signal_connect(loader, "size-prepared", G_CALLBACK(bound_image), &bounds);
   gboolean wrote = gdk_pixbuf_loader_write(loader, bytes, size, NULL);
   gboolean closed = gdk_pixbuf_loader_close(loader, NULL);
   GdkPixbuf *bitmap = gdk_pixbuf_loader_get_pixbuf(loader);
-  if (!wrote || !closed || !bounds.valid || !bitmap) {
-    g_object_unref(loader);
-    return "format";
-  }
-  int width = gdk_pixbuf_get_width(bitmap), height = gdk_pixbuf_get_height(bitmap);
-  int stride = gdk_pixbuf_get_rowstride(bitmap),
-      channels = gdk_pixbuf_get_n_channels(bitmap);
-  size_t area = (size_t)width * (size_t)height;
-  unsigned char *gray = g_try_malloc(area);
-  zbar_image_scanner_t *scanner = gray ? zbar_image_scanner_create() : NULL;
-  zbar_image_t *image = scanner ? zbar_image_create() : NULL;
-  if (image) {
-    const unsigned char *rgb = gdk_pixbuf_read_pixels(bitmap);
-    for (int y = 0; y < height; y++) {
-      for (int x = 0; x < width; x++) {
-        const unsigned char *pixel = rgb + y * stride + x * channels;
-        gray[y * width + x] =
-            (unsigned char)((pixel[0] * 77 + pixel[1] * 150 + pixel[2] * 29) >> 8);
-      }
-    }
-    zbar_image_scanner_set_config(scanner, ZBAR_NONE, ZBAR_CFG_ENABLE, 0);
-    zbar_image_scanner_set_config(scanner, ZBAR_QRCODE, ZBAR_CFG_ENABLE, 1);
-    zbar_image_set_format(image, zbar_fourcc('Y', '8', '0', '0'));
-    zbar_image_set_size(image, (unsigned)width, (unsigned)height);
-    zbar_image_set_data(image, gray, area, NULL);
-    if (zbar_scan_image(scanner, image) > 0) {
-      for (const zbar_symbol_t *symbol = zbar_image_first_symbol(image); symbol;
-           symbol = zbar_symbol_next(symbol)) {
-        const char *code = zbar_symbol_get_data(symbol);
-        unsigned length = zbar_symbol_get_data_length(symbol);
-        if (zbar_symbol_get_type(symbol) == ZBAR_QRCODE && text_bytes(code, length) &&
-            text->len + length + (text->len > 0) <= TEXT_LIMIT) {
-          if (text->len > 0) {
-            g_string_append_c(text, '\n');
-          }
-          g_string_append_len(text, code, length);
-        }
-      }
-    }
-    zbar_image_destroy(image);
-  }
-  if (scanner) {
-    zbar_image_scanner_destroy(scanner);
-  }
-  if (gray) {
-    explicit_bzero(gray, area);
-    g_free(gray);
-  }
+  bitmap = wrote && closed && bounds.valid && bitmap ? g_object_ref(bitmap) : NULL;
   g_object_unref(loader);
-  return text->len > 0 ? NULL : "qr";
+  return bitmap;
 }
 
 static void destroy_output(void *opaque) {
@@ -115,6 +68,7 @@ static void destroy_output(void *opaque) {
   if (result) {
     explicit_bzero(result->text->str, result->text->allocated_len);
     g_string_free(result->text, TRUE);
+    g_clear_object(&result->bitmap);
     g_free(result);
   }
 }
@@ -160,12 +114,13 @@ static Output *read_file(const char *path, GCancellable *cancel, uint64_t limit)
       type = "jpeg";
     }
     if (type) {
-      result->error = decode_codes(bytes, size, type, result->text);
+      result->bitmap = load_bitmap(bytes, size, type);
+      result->error = result->bitmap ? NULL : "format";
     } else if (text_bytes((const char *)bytes, size)) {
       g_string_append_len(result->text, (const char *)bytes, (gssize)size);
       result->error = NULL;
     } else {
-      result->error = size > TEXT_LIMIT ? "size" : "format";
+      result->error = size > ZX_QR_TEXT_LIMIT ? "size" : "format";
     }
   }
   close(file);
@@ -251,9 +206,38 @@ static ZxValue response(ZxRuntime *r, const char *state, const char *key,
   return zx_json_stringify(r, zx_object(r, keys, fields, 2));
 }
 
+static ZxValue bitmap_frame(ZxRuntime *r, GdkPixbuf *bitmap) {
+  unsigned width = (unsigned)gdk_pixbuf_get_width(bitmap);
+  unsigned height = (unsigned)gdk_pixbuf_get_height(bitmap);
+  size_t stride = (size_t)gdk_pixbuf_get_rowstride(bitmap);
+  size_t channels = (size_t)gdk_pixbuf_get_n_channels(bitmap);
+  ZxValue bytes = zx_heap_value(r, ZX_STRING, 8 + (size_t)width * height * 4);
+  uint16_t *out = bytes.heap->text;
+  for (unsigned byte = 0; byte < 4; byte++) {
+    out[byte] = (width >> (byte * 8)) & 255;
+    out[4 + byte] = (height >> (byte * 8)) & 255;
+  }
+  out += 8;
+  const unsigned char *pixels = gdk_pixbuf_read_pixels(bitmap);
+  for (unsigned y = 0; y < height; y++) {
+    const unsigned char *row = pixels + y * stride;
+    for (unsigned x = 0; x < width; x++) {
+      const unsigned char *pixel = row + x * channels;
+      *out++ = pixel[0];
+      *out++ = pixel[1];
+      *out++ = pixel[2];
+      *out++ = channels == 4 ? pixel[3] : 255;
+    }
+  }
+  return zx_qr_host_frame(r, bytes, "image/x-ziran-rgba");
+}
+
 static ZxValue reply(ZxRuntime *r, Output *output) {
   if (!output || output->error) {
     return response(r, "error", "reason", zx_utf8(r, output ? output->error : "read"));
+  }
+  if (output->bitmap) {
+    return bitmap_frame(r, output->bitmap);
   }
   return response(r, "done", "value",
                   zx_utf8_bytes(r, output->text->str, output->text->len));
@@ -261,6 +245,9 @@ static ZxValue reply(ZxRuntime *r, Output *output) {
 
 static ZxValue picker_call(ZxRuntime *r, void *opaque, ZxValue input) {
   Picker *picker = opaque;
+  if (input.type == ZX_NUMBER) {
+    return zx_qr_host_image(r, input);
+  }
   if (input.type != ZX_STRING || input.heap->length > 2048) {
     return zx_void();
   }
@@ -349,5 +336,5 @@ static void dispose(void *opaque) {
 
 void zx_qr_prepare(ZxRuntime *r, void *platform) {
   (void)platform;
-  zx_register_service(r, "qr", picker_call, g_new0(Picker, 1), dispose);
+  zx_register_value_service(r, "qr", picker_call, g_new0(Picker, 1), dispose);
 }

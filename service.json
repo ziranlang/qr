@@ -1,7 +1,6 @@
 {
-  "ui": true,
   "prepare": "zx_qr_prepare",
-  "native": {"sources": ["linux.c"], "packages": ["gtk+-3.0", "zbar"]},
-  "android": {"sources": ["unavailable.c"]},
+  "native": { "sources": ["linux.c", "image-host.c"], "packages": ["gtk+-3.0"] },
+  "android": { "sources": ["unavailable.c", "image-host.c"] },
   "web": "web.ts"
 }

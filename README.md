@@ -2,8 +2,9 @@
 
 The `qr` host service reads a regular file selected in the desktop GTK file
 picker. It returns UTF-8 text or the contents of every QR symbol found in a
-PNG or JPEG. It uses GdkPixbuf for pixel decoding and ZBar for QR recognition.
-Build the Linux host with the GTK 3 and ZBar development packages.
+PNG or JPEG. GTK 3 supplies the picker and GdkPixbuf loads the image pixels.
+The same portable scanner reads files and live frames.
+Build the Linux host with the GTK 3 development package.
 
 Send `available` to probe for the picker, `open` to start, then `poll` or
 `cancel` with the returned string ID. A completed request returns `done`
@@ -54,7 +55,14 @@ time at a few frames per second. The vendored
 which `fitness_all` otherwise reads past the version table with, and
 `find_alignment_pattern` computes its size estimate in floating point, which
 overflowed `int` for degenerate grids.
-The file decoder above keeps using ZBar.
+
+## Package contents
+
+The published entries carry the encoder and scanner as ZX images with
+TypeScript declarations. The service bundle supplies platform file and image
+access and the licenses. A program that only imports `ziran/qr/encode` needs
+no QR host service. The frame entry requests raw pixels from the host when it
+receives a live image handle.
 
 ## Encoding
 

@@ -1,91 +1,102 @@
+#include "result.h"
 #include "vendor/qrcodegen.h"
-#include "zx/heap.h"
-#include <stdlib.h>
+
+#include <stddef.h>
 
 enum { MAX_TEXT_BYTES = 2953 };
 
-void zx_qr_register_frames(ZxRuntime *);
-
-static ZxValue failure(ZxRuntime *r, const char *reason) {
-  ZxValue names[] = {zx_utf8(r, "ok"), zx_utf8(r, "error")};
-  ZxValue values[] = {zx_boolean(0), zx_utf8(r, reason)};
-  return zx_object(r, names, values, 2);
-}
-
-static int correction(ZxValue value, enum qrcodegen_Ecc *out) {
-  if (value.type == ZX_VOID) {
-    *out = qrcodegen_Ecc_MEDIUM;
-    return 1;
+static int correction(zx_value value) {
+  if (zxv_equal(value, zxv_undefined())) {
+    return qrcodegen_Ecc_MEDIUM;
   }
-  if (value.type != ZX_STRING || value.heap->length != 1) {
-    return 0;
+  if (!zxv_is_string(value) || zxv_length(value) != 1) {
+    return -1;
   }
-  switch (value.heap->text[0]) {
+  switch ((int)zxv_char_code(value, 0)) {
   case 'L':
-    *out = qrcodegen_Ecc_LOW;
-    return 1;
+    return qrcodegen_Ecc_LOW;
   case 'M':
-    *out = qrcodegen_Ecc_MEDIUM;
-    return 1;
+    return qrcodegen_Ecc_MEDIUM;
   case 'Q':
-    *out = qrcodegen_Ecc_QUARTILE;
-    return 1;
+    return qrcodegen_Ecc_QUARTILE;
   case 'H':
-    *out = qrcodegen_Ecc_HIGH;
-    return 1;
+    return qrcodegen_Ecc_HIGH;
   default:
-    return 0;
+    return -1;
   }
 }
 
-static ZxValue encode(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
-  (void)self;
-  enum qrcodegen_Ecc ecc;
-  if (!count || args[0].type != ZX_STRING ||
-      !correction(count > 1 ? args[1] : zx_void(), &ecc)) {
-    return failure(r, "request");
+static size_t encode_utf8(zx_value text, uint8_t *bytes, int *eci) {
+  size_t length = (size_t)zxv_length(text);
+  size_t used = 0;
+  for (size_t i = 0; i < length; i++) {
+    unsigned int code = (unsigned int)zxv_char_code(text, i);
+    if (code >= 0xd800 && code <= 0xdfff) {
+      unsigned int low = i + 1 < length ? (unsigned int)zxv_char_code(text, i + 1) : 0;
+      if (code <= 0xdbff && low >= 0xdc00 && low <= 0xdfff) {
+        code = 0x10000 + ((code - 0xd800) << 10) + low - 0xdc00;
+        i++;
+      } else {
+        code = 0xfffd;
+      }
+    }
+    size_t count = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    if (used + count > MAX_TEXT_BYTES) {
+      return MAX_TEXT_BYTES + 1;
+    }
+    if (count == 1) {
+      bytes[used] = (uint8_t)code;
+    } else {
+      *eci = 1;
+      for (size_t byte = count - 1; byte > 0; byte--) {
+        bytes[used + byte] = (uint8_t)(0x80 | (code & 63));
+        code >>= 6;
+      }
+      bytes[used] = (uint8_t)((0xff << (8 - count)) | code);
+    }
+    used += count;
   }
-  if (args[0].heap->length > MAX_TEXT_BYTES) {
-    return failure(r, "size");
+  return used;
+}
+
+zx_value qr_encode(zx_value text, zx_value level) {
+  int ecc = correction(level);
+  if (!zxv_is_string(text) || ecc < 0) {
+    return qr_failure("request");
   }
-  size_t length;
-  char *text = zx_to_utf8_bytes(r, args[0], &length);
+  if (zxv_length(text) > MAX_TEXT_BYTES) {
+    return qr_failure("size");
+  }
+  uint8_t bytes[MAX_TEXT_BYTES];
+  int eci = 0;
+  size_t length = encode_utf8(text, bytes, &eci);
   if (length > MAX_TEXT_BYTES) {
-    free(text);
-    return failure(r, "size");
+    return qr_failure("size");
   }
   uint8_t eci_data[3], payload[MAX_TEXT_BYTES];
   struct qrcodegen_Segment segments[2];
   size_t segment_count = 0;
-  for (size_t i = 0; i < length; i++) {
-    if ((unsigned char)text[i] >= 128) {
-      segments[segment_count++] = qrcodegen_makeEci(26, eci_data);
-      break;
-    }
+  if (eci) {
+    segments[segment_count++] = qrcodegen_makeEci(26, eci_data);
   }
-  segments[segment_count++] =
-      qrcodegen_makeBytes((const uint8_t *)text, length, payload);
-  free(text);
+  segments[segment_count++] = qrcodegen_makeBytes(bytes, length, payload);
   uint8_t work[qrcodegen_BUFFER_LEN_MAX], code[qrcodegen_BUFFER_LEN_MAX];
-  if (!qrcodegen_encodeSegmentsAdvanced(segments, segment_count, ecc,
-                                        qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX,
-                                        qrcodegen_Mask_AUTO, false, work, code)) {
-    return failure(r, "size");
+  if (!qrcodegen_encodeSegmentsAdvanced(
+          segments, segment_count, (enum qrcodegen_Ecc)ecc, qrcodegen_VERSION_MIN,
+          qrcodegen_VERSION_MAX, qrcodegen_Mask_AUTO, false, work, code)) {
+    return qr_failure("size");
   }
   int size = qrcodegen_getSize(code);
-  ZxValue modules = zx_heap_value(r, ZX_ARRAY, (size_t)size * (size_t)size);
+  zx_value modules = zxv_array();
   for (int y = 0; y < size; y++) {
     for (int x = 0; x < size; x++) {
-      modules.heap->items[y * size + x] = zx_number(qrcodegen_getModule(code, x, y));
+      zxv_set(modules, zxv_number(y * size + x),
+              zxv_number(qrcodegen_getModule(code, x, y)));
     }
   }
-  ZxValue names[] = {zx_utf8(r, "ok"), zx_utf8(r, "size"), zx_utf8(r, "modules")};
-  ZxValue values[] = {zx_boolean(1), zx_number(size), modules};
-  return zx_object(r, names, values, 3);
-}
-
-void zx_qr_register(ZxRuntime *r, void *platform) {
-  (void)platform;
-  zx_register_native(r, "qr.encode", encode);
-  zx_qr_register_frames(r);
+  zx_value result = zxv_object();
+  zxv_set(result, zxv_string("ok"), zxv_boolean(1));
+  zxv_set(result, zxv_string("size"), zxv_number(size));
+  zxv_set(result, zxv_string("modules"), modules);
+  return result;
 }
