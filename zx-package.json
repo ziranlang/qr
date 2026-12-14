@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/qr",
+  "license": "BSD-3-Clause",
   "description": "Read QR codes from a chosen file or a live image such as a camera frame, and make QR codes.",
   "dependencies": {
     "ziran/host": "e57f8eab328a2a61b244deef35ed7f96610405d7"
