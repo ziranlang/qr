@@ -33,6 +33,11 @@ provider no longer holds it), `format`, `memory` or `qr` (no readable
 symbol). Several symbols are joined with newlines, as `decode` does, and
 symbols beyond the 65,535-byte text limit are left out.
 
+On Linux the same call also decodes PNG and JPEG image handles from the
+graphics and image-folder providers. Encoded input is capped below 10 MiB
+and uses the same bounded decoder as `decodeFile`. Reading a frame does not
+release its image handle; the caller retains ownership.
+
 C code can call `zx_qr_scan_gray(pixels, width, height, stride, text,
 capacity, &length)` from `scan.h` directly on an 8-bit gray or luma buffer
 whose rows start `stride` bytes apart. It returns `NULL` when at least one

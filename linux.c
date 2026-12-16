@@ -232,6 +232,23 @@ static ZxValue bitmap_frame(ZxRuntime *r, GdkPixbuf *bitmap) {
   return zx_qr_host_frame(r, bytes, "image/x-ziran-rgba");
 }
 
+static ZxValue encoded_frame(ZxRuntime *r, const unsigned char *bytes, size_t length,
+                             const char *mime) {
+  const char *format = !strcmp(mime, "image/png")    ? "png"
+                       : !strcmp(mime, "image/jpeg") ? "jpeg"
+                                                     : NULL;
+  if (!format || !length || length >= FILE_LIMIT) {
+    return zx_utf8(r, "format");
+  }
+  GdkPixbuf *bitmap = load_bitmap(bytes, length, format);
+  if (!bitmap) {
+    return zx_utf8(r, "format");
+  }
+  ZxValue frame = bitmap_frame(r, bitmap);
+  g_object_unref(bitmap);
+  return frame;
+}
+
 static ZxValue reply(ZxRuntime *r, Output *output) {
   if (!output || output->error) {
     return response(r, "error", "reason", zx_utf8(r, output ? output->error : "read"));
@@ -246,7 +263,7 @@ static ZxValue reply(ZxRuntime *r, Output *output) {
 static ZxValue picker_call(ZxRuntime *r, void *opaque, ZxValue input) {
   Picker *picker = opaque;
   if (input.type == ZX_NUMBER) {
-    return zx_qr_host_image(r, input);
+    return zx_qr_host_image_with_decoder(r, input, encoded_frame);
   }
   if (input.type != ZX_STRING || input.heap->length > 2048) {
     return zx_void();

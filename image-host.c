@@ -11,7 +11,8 @@ ZxValue zx_qr_host_frame(ZxRuntime *r, ZxValue bytes, const char *mime) {
   return zx_object(r, keys, values, 2);
 }
 
-ZxValue zx_qr_host_image(ZxRuntime *r, ZxValue handle) {
+ZxValue zx_qr_host_image_with_decoder(ZxRuntime *r, ZxValue handle,
+                                      ZxQrImageDecoder decoder) {
   if (handle.type != ZX_NUMBER ||
       !(handle.number >= 1 && handle.number <= 2147483647) ||
       floor(handle.number) != handle.number) {
@@ -31,8 +32,11 @@ ZxValue zx_qr_host_image(ZxRuntime *r, ZxValue handle) {
     return zx_utf8(r, "unavailable");
   }
   int rgba = !strcmp(mime, "image/x-ziran-rgba");
+  if (!rgba && strcmp(mime, "image/x-ziran-gray")) {
+    return decoder ? decoder(r, bytes, length, mime) : zx_utf8(r, "format");
+  }
   size_t limit = 8 + (size_t)ZX_QR_SIDE_LIMIT * ZX_QR_SIDE_LIMIT * (rgba ? 4 : 1);
-  if ((!rgba && strcmp(mime, "image/x-ziran-gray")) || length > limit) {
+  if (length > limit) {
     return zx_utf8(r, "format");
   }
   ZxValue payload = zx_heap_value(r, ZX_STRING, length);
@@ -40,4 +44,8 @@ ZxValue zx_qr_host_image(ZxRuntime *r, ZxValue handle) {
     payload.heap->text[i] = bytes[i];
   }
   return zx_qr_host_frame(r, payload, mime);
+}
+
+ZxValue zx_qr_host_image(ZxRuntime *r, ZxValue handle) {
+  return zx_qr_host_image_with_decoder(r, handle, NULL);
 }
