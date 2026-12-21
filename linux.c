@@ -2,7 +2,7 @@
 #include "scan.h"
 #include "services.h"
 #include "zx/heap.h"
-#include "zx/json.h"
+#include "../json/host.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -199,11 +199,21 @@ static gboolean equals(ZxValue text, const char *word) {
   return TRUE;
 }
 
+/* Replies are raw JSON data. A value with no RFC 8259 form is a defect in
+ * this provider: fail with its name instead of dropping it. */
+static ZxValue qr_wire(ZxRuntime *r, ZxValue data) {
+  ZiranJsonHostResult written = ziran_json_host_write(r, data);
+  if (written.error) {
+    zx_error("qr JSON data: %s", written.error);
+  }
+  return written.value;
+}
+
 static ZxValue response(ZxRuntime *r, const char *state, const char *key,
                         ZxValue value) {
   ZxValue keys[] = {zx_utf8(r, "state"), zx_utf8(r, key)};
   ZxValue fields[] = {zx_utf8(r, state), value};
-  return zx_json_stringify(r, zx_object(r, keys, fields, 2));
+  return qr_wire(r, zx_object(r, keys, fields, 2));
 }
 
 static ZxValue bitmap_frame(ZxRuntime *r, GdkPixbuf *bitmap) {
@@ -271,7 +281,7 @@ static ZxValue picker_call(ZxRuntime *r, void *opaque, ZxValue input) {
   for (int i = 0; i < 32 && g_main_context_pending(NULL); i++) {
     g_main_context_iteration(NULL, FALSE);
   }
-  ZxValue query = field(r, zx_json_parse(r, input, 1), "value");
+  ZxValue query = ziran_json_host_read(r, input).value;
   ZxValue op = field(r, query, "op");
   if (equals(op, "available")) {
     return zx_utf8(r, gtk_init_check(NULL, NULL) ? "{\"state\":\"done\"}"
