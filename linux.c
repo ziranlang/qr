@@ -2,7 +2,7 @@
 #include "scan.h"
 #include "services.h"
 #include "zx/heap.h"
-#include "../json/host.h"
+#include "wire.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -180,40 +180,6 @@ static void cancel_picker(Picker *picker) {
   destroy_output(picker->output);
   picker->output = NULL;
   picker->cancelled = FALSE;
-}
-
-static ZxValue field(ZxRuntime *runtime, ZxValue object, const char *key) {
-  return object.type == ZX_OBJECT ? zx_get(runtime, object, zx_utf8(runtime, key))
-                                  : zx_void();
-}
-
-static gboolean equals(ZxValue text, const char *word) {
-  if (text.type != ZX_STRING || text.heap->length != strlen(word)) {
-    return FALSE;
-  }
-  for (size_t i = 0; i < text.heap->length; i++) {
-    if (text.heap->text[i] != (unsigned char)word[i]) {
-      return FALSE;
-    }
-  }
-  return TRUE;
-}
-
-/* Replies are raw JSON data. A value with no RFC 8259 form is a defect in
- * this provider: fail with its name instead of dropping it. */
-static ZxValue qr_wire(ZxRuntime *r, ZxValue data) {
-  ZiranJsonHostResult written = ziran_json_host_write(r, data);
-  if (written.error) {
-    zx_error("qr JSON data: %s", written.error);
-  }
-  return written.value;
-}
-
-static ZxValue response(ZxRuntime *r, const char *state, const char *key,
-                        ZxValue value) {
-  ZxValue keys[] = {zx_utf8(r, "state"), zx_utf8(r, key)};
-  ZxValue fields[] = {zx_utf8(r, state), value};
-  return qr_wire(r, zx_object(r, keys, fields, 2));
 }
 
 static ZxValue bitmap_frame(ZxRuntime *r, GdkPixbuf *bitmap) {

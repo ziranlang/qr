@@ -1,10 +1,14 @@
 # QR and text file picker
 
-The `qr` host service reads a regular file selected in the desktop GTK file
+The `qr` host service reads a regular file selected in the desktop file
 picker. It returns UTF-8 text or the contents of every QR symbol found in a
-PNG or JPEG. GTK 3 supplies the picker and GdkPixbuf loads the image pixels.
+PNG or JPEG. On Linux, GTK 3 supplies the picker and GdkPixbuf loads the image pixels.
 The same portable scanner reads files and live frames.
 Build the Linux host with the GTK 3 development package.
+On Windows the native file dialog runs on a worker thread. Windows Imaging
+Component decodes bounded PNG and JPEG frames for the existing scanner.
+The provider shares the Linux request and reply helpers. No new third-party
+code is required. Run `sh test-windows.sh` with MinGW, ImageMagick, Wine and Xvfb.
 
 Send `available` to probe for the picker, `open` to start, then `poll` or
 `cancel` with the returned string ID. A completed request returns `done`

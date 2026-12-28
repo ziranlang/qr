@@ -15,6 +15,9 @@
       "image-host.c",
       "image-host.h",
       "linux.c",
+      "wire.h",
+      "windows.c",
+      "windows_io.h",
       "scan.h",
       "unavailable.c",
       "web.ts"
