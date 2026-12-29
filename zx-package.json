@@ -5,8 +5,8 @@
   "license": "BSD-3-Clause",
   "description": "Read QR codes from a chosen file or a live image such as a camera frame, and make QR codes.",
   "dependencies": {
-    "ziran/host": "78a3539be14001e463cd085bffaca94f4215e427",
-    "ziran/json": "af6c2265c0bd88f08877d4dc8c01ed2efaab0a3e"
+    "ziran/host": "ac45147050b49be61107dac7188074e52cf79f87",
+    "ziran/json": "2fefe61c0757f647417e246bcaf73d89ab73c703"
   },
   "hosts": {
     "service": "service.json",
